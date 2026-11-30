@@ -16,6 +16,7 @@ import { useNavigate } from 'react-router-dom';
 import Bookmarks from './components/Bookmarks';
 import History from "./components/History";
 import Profile from './components/Profile';
+import MyFeed from './components/MyFeed';
 // import PrivateRoute from './components/PrivateRoute';
 
 
@@ -80,6 +81,7 @@ const App = () => {
         <Route exact path="/profile" element={<Profile backendurl={backendurl} title="Hello."/>}/>
         <Route exact path='/bookmarks' element={<Bookmarks />} />
         <Route exact path="/history" element={<History />} />
+        <Route path="/myfeed" element={<MyFeed/>}/>
       </Routes>
     </div>
   )

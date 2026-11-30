@@ -100,6 +100,9 @@ function Navbar(props) {
                                     }}>Technology</Link></li>
                                 </ul>
                             </li>
+                             <li className="nav-item">
+                                <Link className="nav-link active" aria-current="page" to="/myfeed" >My Feed</Link>
+                            </li>
                         </ul>
                         <div className="d-flex align-items-lg-center align-items-start flex-lg-row flex-column gap-3 ms-lg-auto">
                             <div className="d-flex align-items-center gap-3 flex-nowrap">

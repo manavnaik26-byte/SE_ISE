@@ -5,7 +5,7 @@ const router = express.Router()
 const fetchuser = require('../middleware/fetchuser')
 const User = require("../models/User");
 const upload = require("../middleware/uploadpic")
-const bcryptjs = require("bcryptjs")
+// const bcryptjs = require("bcryptjs")
 
 router.post(
     "/profilepic",
@@ -236,7 +236,34 @@ router.put(
         }
     })
 
+router.get("/top-categories", fetchuser, async (req, res) => {
+    try {
+        const user = await User.findById(req.user.id);
 
+        if (!user) {
+            return res.status(404).json({ success: false, message: "User not found" });
+        }
+
+        const categoryStats = user.categoryStats || new Map();
+
+        const topCategories = Array.from(categoryStats.entries())
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 3)
+            .map(([category, count]) => ({
+                category,
+                count
+            }));
+
+        res.json({
+            success: true,
+            topCategories
+        });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ success: false, message: "Server Error" });
+    }
+});
 
 
 module.exports = router

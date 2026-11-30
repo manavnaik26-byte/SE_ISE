@@ -1,14 +1,15 @@
+
 .image-wrapper {
   width: 100%;
-  height: 200px; /* same as your img height */
-  overflow: hidden; /* hide zoom-out overflow */
+  height: 200px;
+  overflow: hidden;
   position: relative;
 }
 
 .image-wrapper img {
   width: 100%;
   height: 100%;
-  object-fit: cover; /* fills the space without stretching */
+  object-fit: cover;
   transition: transform 0.5s ease;
 }
 
@@ -16,9 +17,25 @@
   transform: scale(1.5);
 }
 
+/* Category badge - visible only on My Feed */
+.news-category-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background-color: rgba(33, 37, 41, 0.85);
+  color: white;
+  padding: 5px 10px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: capitalize;
+  z-index: 2;
+  pointer-events: none;
+}
+
 .card {
   border-radius: 12px;
-  transition: box-shadow 0.3s ease; /* smooth glow */
+  transition: box-shadow 0.3s ease;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -27,62 +44,57 @@
 
 .card:hover {
   box-shadow:
-      0 0 12px rgba(0, 140, 255, 0.7),
-      0 0 24px rgba(0, 140, 255, 0.5),
-      0 0 36px rgba(0, 140, 255, 0.3);
+    0 0 12px rgba(0, 140, 255, 0.7),
+    0 0 24px rgba(0, 140, 255, 0.5),
+    0 0 36px rgba(0, 140, 255, 0.3);
 }
+
 .card-body {
   display: flex;
   flex-direction: column;
-  flex-grow: 1; /* allows card-body to fill available space */
+  flex-grow: 1;
 }
 
 .bottom {
-  margin-top: auto; /* pushes it to the bottom */
+  margin-top: auto;
   display: flex;
   justify-content: space-between;
-  /* justify-content: flex-start; left align buttons */
-  gap: 0.5rem; /* spacing between buttons */
+  gap: 0.5rem;
 }
-.twobtns{
+
+.twobtns {
   display: flex;
   justify-content: flex-end;
 }
 
-@media(max-width:616px){
-  .newsitem-container{
+@media (max-width: 616px) {
+  .newsitem-container {
     width: 100%;
     margin-left: 1vw;
     margin-right: 1vw;
   }
-  .card{
+
+  .card {
     width: 100%;
   }
-  .card-body{
-    width: 100%;
-  }
-  /* .btn{
-    height: 35px;
-    width: 35px;
-    display: flex;
-  }
-  .bi{
-    height: 12px;
-    width: 12px;
-    justify-content: center;
-  } */
-}
-@media (min-width: 616px) {
-  .newsitem-container{
-    width: 100%;
-    margin-left: 1vw;
-    margin-right: 1vw;
-  }
-  .card{
-    width: 100%;
-  }
-  .card-body{
+
+  .card-body {
     width: 100%;
   }
 }
 
+@media (min-width: 616px) {
+  .newsitem-container {
+    width: 100%;
+    margin-left: 1vw;
+    margin-right: 1vw;
+  }
+
+  .card {
+    width: 100%;
+  }
+
+  .card-body {
+    width: 100%;
+  }
+}
