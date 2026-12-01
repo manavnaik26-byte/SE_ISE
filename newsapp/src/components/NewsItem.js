@@ -1,7 +1,8 @@
-import React, { Component, useContext, useEffect, useState } from "react";
+
+import React, { useContext, useEffect, useState } from "react";
 import bookmarkContext from "../context/Bookmark/bookmarkContext";
-import "../newsitem.css";
 import profileContext from "../context/Profile/profileContext";
+import "../newsitem.css";
 
 const NewsItem = ({ showCategory = false, ...props }) => {
   const {
@@ -16,69 +17,115 @@ const NewsItem = ({ showCategory = false, ...props }) => {
     backendurl,
   } = props;
 
-  const { user } = useContext(profileContext);
-  const { getUser } = useContext(profileContext);
+  const { user, getUser } = useContext(profileContext);
 
-  // let realTitle = element.title == null ? "No Title" : element.title
-  let Title = title.length >= 45 ? title.slice(0, 45) + "..." : title;
-  // let realDescription = element.description == null ? "No Description" : element.description
-  let Description =
-    description.length >= 88 ? description.slice(0, 88) + "..." : description;
-
-  let Author = author?.length >= 50 ? author.slice(0, 50) + "..." : author;
-
-  const [bookmarkChecked, setbookmarkChecked] = useState();
   const { bookmarks, removeBookmark, addBookmark } =
     useContext(bookmarkContext);
-  const shareNews = (title, text, url) => {
-    if (navigator.share) {
-      navigator
-        .share({
-          title: title,
-          text: text,
-          url: url,
-        })
-        .then(() => {})
-        .catch((error) => alert("Failed to share."));
-    } else {
-      alert("Sharing is not supported on this browser.");
-    }
-  };
+
+  const [bookmarkChecked, setBookmarkChecked] = useState(false);
+
+  // Handle missing article information
+  const Title = title
+    ? title.length >= 45
+      ? title.slice(0, 45) + "..."
+      : title
+    : "No Title";
+
+  const Description = description
+    ? description.length >= 88
+      ? description.slice(0, 88) + "..."
+      : description
+    : "No Description";
+
+  const Author = author
+    ? author.length >= 50
+      ? author.slice(0, 50) + "..."
+      : author
+    : "Unknown";
+
+  const Source = source
+    ? source.length >= 20
+      ? source.slice(0, 20) + "..."
+      : source
+    : "Unknown Source";
+
+  const defaultImage = "/assets/images/logo.png";
+  const validImageUrl = imageUrl || defaultImage;
+
+  // Save recently viewed news and update user statistics
   const saveToHistory = async (e) => {
     e.preventDefault();
 
-    if (!user?._id) return;
-    console.log("Token:", localStorage.getItem("token"));
+    if (!user?._id) {
+      window.open(newsUrl, "_blank", "noopener,noreferrer");
+      return;
+    }
 
     const historyKey = `history_${user._id}`;
-    // OR: history_${user.username}
-    const existing = JSON.parse(localStorage.getItem(historyKey)) || [];
 
-    const alreadyRead = existing.some((h) => h.url === newsUrl);
+    let existing = [];
 
-    // 🔥 increment only if first time
-    if (!alreadyRead) {
-      await inc_art_read();
+    try {
+      existing = JSON.parse(
+        localStorage.getItem(historyKey) || "[]"
+      );
+
+      if (!Array.isArray(existing)) {
+        existing = [];
+      }
+    } catch (error) {
+      console.error("Error reading history:", error);
     }
-    await categoryfav();
-    await updateStreak();
+
+    const alreadyRead = existing.some(
+      (article) => article.url === newsUrl
+    );
 
     const item = {
-      title,
+      title: title || "No Title",
       url: newsUrl,
-      image: imageUrl,
+      image: validImageUrl,
       date: new Date().toISOString(),
     };
 
-    // add at top (newest first)
-    const filtered = existing.filter((h) => h.url !== newsUrl);
+    // Move the latest viewed article to the top
+    const filtered = existing.filter(
+      (article) => article.url !== newsUrl
+    );
+
     filtered.unshift(item);
 
-    localStorage.setItem(historyKey, JSON.stringify(filtered));
+    // Keep only the latest 5 articles
+    const recentArticles = filtered.slice(0, 5);
 
-    window.open(newsUrl, "_blank");
+    try {
+      localStorage.setItem(
+        historyKey,
+        JSON.stringify(recentArticles)
+      );
+
+      // Notify RecentNewsViewed component
+      window.dispatchEvent(new Event("historyUpdated"));
+    } catch (error) {
+      console.error("Error saving history:", error);
+    }
+
+    window.open(newsUrl, "_blank", "noopener,noreferrer");
+
+    try {
+      // Increment article count only on first read
+      if (!alreadyRead) {
+        await inc_art_read();
+      }
+
+      await categoryfav();
+      await updateStreak();
+    } catch (error) {
+      console.error("Error updating user statistics:", error);
+    }
   };
 
+  // Increment total articles read
   const inc_art_read = async () => {
     await fetch(`${backendurl}/api/v1/user/addArticleReadCount`, {
       method: "PUT",
@@ -88,8 +135,10 @@ const NewsItem = ({ showCategory = false, ...props }) => {
     });
   };
 
+  // Update favourite category statistics
   const categoryfav = async () => {
     const safeCategory = category || "General";
+
     await fetch(`${backendurl}/api/v1/user/read-article`, {
       method: "POST",
       headers: {
@@ -100,9 +149,11 @@ const NewsItem = ({ showCategory = false, ...props }) => {
         category: safeCategory,
       }),
     });
+
     console.log("CATEGORY SENT:", safeCategory);
   };
 
+  // Update reading streak
   const updateStreak = async () => {
     await fetch(`${backendurl}/api/v1/user/update-streak`, {
       method: "PUT",
@@ -114,64 +165,98 @@ const NewsItem = ({ showCategory = false, ...props }) => {
     await getUser();
   };
 
+  // Check bookmark status
   useEffect(() => {
-    const isBookmarked = bookmarks.some((b) => b.newsUrl === newsUrl);
-    setbookmarkChecked(isBookmarked);
+    const isBookmarked = (bookmarks || []).some(
+      (bookmark) => bookmark.newsUrl === newsUrl
+    );
+
+    setBookmarkChecked(isBookmarked);
   }, [bookmarks, newsUrl]);
+
+  // Add or remove bookmark
   const postBookmark = () => {
     if (bookmarkChecked) {
-      const bookmark = bookmarks.find((b) => b.newsUrl === newsUrl);
-      if (bookmark) removeBookmark(bookmark._id);
-      setbookmarkChecked(false);
+      const bookmark = bookmarks.find(
+        (item) => item.newsUrl === newsUrl
+      );
+
+      if (bookmark) {
+        removeBookmark(bookmark._id);
+      }
+
+      setBookmarkChecked(false);
     } else {
       addBookmark({
         title,
         description,
         imageUrl,
         newsUrl,
-        Author,
+        author: Author,
         date,
         source,
       });
-      setbookmarkChecked(true);
+
+      setBookmarkChecked(true);
     }
   };
 
-  let Source = source
-    ? source.length >= 20
-      ? `${source.slice(0, 20)}...`
-      : source
-    : "Unknown Source";
-  const defaultImage = "/assets/images/logo.png";
-  const validImageUrl = imageUrl || defaultImage;
+  // Share news
+  const shareNews = (title, text, url) => {
+    if (navigator.share) {
+      navigator
+        .share({
+          title,
+          text,
+          url,
+        })
+        .catch(() => {
+          alert("Failed to share.");
+        });
+    } else {
+      alert("Sharing is not supported on this browser.");
+    }
+  };
+
   return (
     <div className="newsitem-container my-2 mx-32 shadow-lg">
       <div className="card" style={{ height: "100%" }}>
         <div className="image-wrapper">
-          <img src={validImageUrl} className="card-img-top" alt="No Image" height="200px" onError={(e) => {
-              e.target.src = process.env.PUBLIC_URL + "/assets/images/logo.png";
+          <img
+            src={validImageUrl}
+            className="card-img-top"
+            alt="News"
+            height="200px"
+            onError={(e) => {
+              e.target.src =
+                process.env.PUBLIC_URL + "/assets/images/logo.png";
             }}
           />
 
+          {/* Show category badge only when requested */}
           {showCategory && (
-            <span className="news-category-badge">{category || "General"}</span>
+            <span className="news-category-badge">
+              {category || "General"}
+            </span>
           )}
         </div>
+
         <div className="card-body">
-          <h5 className="card-title" height="20px">
-            {Title}
-            <h5>
-              <span class="badge text-bg-secondary">{Source}</span>
-            </h5>
-          </h5>
-          <p className="card-text" height="50px">
-            {Description}
-          </p>
+          <h5 className="card-title">{Title}</h5>
+
+          <span className="badge text-bg-secondary">
+            {Source}
+          </span>
+
+          <p className="card-text">{Description}</p>
+
           <p className="card-text">
             <small className="text-body-secondary">
-              By {Author || "Unknown"} on {new Date(date).toUTCString()}
+              By {Author} on{" "}
+              {date ? new Date(date).toUTCString() : "Unknown Date"}
             </small>
           </p>
+
           <div className="bottom">
             <a
               rel="noreferrer"
@@ -182,26 +267,20 @@ const NewsItem = ({ showCategory = false, ...props }) => {
             >
               Read More
             </a>
+
             <div className="twobtns">
               <button
                 className="btn btn-outline-secondary mx-2"
-                onClick={() => shareNews(title, description, newsUrl)}
+                onClick={() =>
+                  shareNews(title, description, newsUrl)
+                }
               >
                 <i className="bi bi-share"></i>
               </button>
+
               <button
-                className="btn btn-outline-secondary mx-2 float-end "
-                onClick={() =>
-                  postBookmark(
-                    title,
-                    description,
-                    imageUrl,
-                    newsUrl,
-                    author,
-                    date,
-                    source,
-                  )
-                }
+                className="btn btn-outline-secondary mx-2 float-end"
+                onClick={postBookmark}
               >
                 {bookmarkChecked ? (
                   <i className="bi bi-bookmark-check"></i>

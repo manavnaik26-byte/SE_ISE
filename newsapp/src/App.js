@@ -2,6 +2,7 @@ import './App.css';
 import React, { useState, useEffect } from 'react'
 import Navbar from './components/Navbar';
 import News from './components/News';
+import NewsCarousel from './components/NewsCarousel';
 import Login from './components/Login';
 import Signup from './components/Signup';
 import {
@@ -68,9 +69,10 @@ const App = () => {
         onLoaderFinished={() => updateProgress(0)}
       />
       <Routes>
-        <Route exact path='/' element={<News key={searchText + "home"} query={searchText} updateProgress={updateProgress} category="general" title='Top-HeadLines' updateSearchText={updateSearchText} apiKey={apiKey} updateDropDownTitle={updateDropDownTitle} />} />
+<Route exact path='/' element={<><NewsCarousel /><News key={searchText + "home"} query={searchText} updateProgress={updateProgress} category="general" title='Top-HeadLines' updateSearchText={updateSearchText} apiKey={apiKey} updateDropDownTitle={updateDropDownTitle} /></>} />
+        <Route exact path="/" element={<><NewsCarousel /><News key={searchText + "home"} query={searchText}updateProgress={updateProgress} category="general" title="Top-HeadLines" updateSearchText={updateSearchText} apiKey={apiKey} updateDropDownTitle={updateDropDownTitle}/></>} />
         <Route exact path='/login' element={<Login backendurl={backendurl}></Login>} />
-        <Route exact path='/signup' element={<Signup backendurl={backendurl}></Signup>} />
+        <Route exact path='/signup' element={<Signup backendurl={backendurl}></Signup>} />        
         <Route exact path='/business' element={<News backendurl={backendurl} key={searchText + "business"} updateProgress={updateProgress} category="business" title='Business' updateSearchText={updateSearchText} apiKey={apiKey} query={searchText} updateDropDownTitle={updateDropDownTitle} />} />
         <Route exact path='/entertainment' element={<News backendurl={backendurl} key={searchText + "entertainment"} updateProgress={updateProgress} category="entertainment" updateSearchText={updateSearchText} apiKey={apiKey} query={searchText} title='Entertainment' updateDropDownTitle={updateDropDownTitle} />} />
         <Route exact path='/general' element={<News backendurl={backendurl} key={searchText + "general"} updateProgress={updateProgress} category="general" title='General' updateSearchText={updateSearchText} apiKey={apiKey} query={searchText} updateDropDownTitle={updateDropDownTitle} />} />
@@ -87,3 +89,4 @@ const App = () => {
   )
 };
 export default App;
+
